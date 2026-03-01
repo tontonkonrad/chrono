@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🏀 Chrono Entente Basket</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c8401a">
+
+<!-- iPhone / iOS -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chrono Basket">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<!-- Android -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Chrono Basket">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff6b1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chrono Basket">
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0f1419;
+    --card: #141c24;
+    --border: #1e2d3d;
+    --orange: #ff6b1a;
+    --orange-glow: rgba(255,107,26,0.25);
+    --orange-dim: rgba(255,107,26,0.12);
+    --cyan: #00d4ff;
+    --cyan-glow: rgba(0,212,255,0.2);
+    --red: #ff3d3d;
+    --green: #39ff6b;
+    --yellow: #ffd600;
+    --text: #d0dce8;
+    --muted: #4a6070;
+    --dim: #2a3a48;
+    --warning-bg: rgba(255,214,0,0.08);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 40px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Court lines background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 300px at 50% 100%, rgba(255,107,26,0.04) 0%, transparent 70%),
+      linear-gradient(var(--dim) 1px, transparent 1px),
+      linear-gradient(90deg, var(--dim) 1px, transparent 1px);
+    background-size: 100% 100%, 80px 80px, 80px 80px;
+    opacity: 0.6;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-bottom: 4px;
+  }
+
+  .header-icon { font-size: 28px; }
+
+  .header h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: var(--orange);
+    text-shadow: 0 0 20px var(--orange-glow);
+  }
+
+  /* Phase badge */
+  .phase-badge {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    padding: 5px 18px;
+    border-radius: 20px;
+    display: inline-block;
+    margin: 0 auto;
+    transition: all 0.4s;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--surface);
+  }
+  .phase-badge.normal { border-color: var(--orange); color: var(--orange); background: var(--orange-dim); }
+  .phase-badge.warning { border-color: var(--yellow); color: var(--yellow); background: var(--warning-bg); animation: warningPulse 1s ease-in-out infinite; }
+  .phase-badge.stopped { border-color: var(--red); color: var(--red); background: rgba(255,61,61,0.1); }
+
+  @keyframes warningPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,214,0,0.3); }
+    50% { box-shadow: 0 0 0 8px rgba(255,214,0,0); }
+  }
+
+  /* Main clock card */
+  .clock-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 24px 28px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .clock-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--orange), transparent);
+    transition: background 0.4s;
+  }
+
+  .clock-card.warning-mode::before {
+    background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+    animation: scanLine 1.5s linear infinite;
+  }
+
+  @keyframes scanLine {
+    0% { opacity: 0.4; }
+    50% { opacity: 1; }
+    100% { opacity: 0.4; }
+  }
+
+  .main-time {
+    font-family: 'Orbitron', monospace;
+    font-size: 96px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(255,255,255,0.15);
+    transition: color 0.3s, text-shadow 0.3s;
+  }
+
+  .main-time.warning { color: var(--yellow); text-shadow: 0 0 30px rgba(255,214,0,0.4); }
+  .main-time.stopped { color: var(--red); text-shadow: 0 0 30px rgba(255,61,61,0.4); }
+
+  /* 24s sub-timer */
+  .shot-clock-wrap {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.4s;
+  }
+
+  .shot-clock-wrap.visible { opacity: 1; transform: translateY(0); }
+
+  .shot-label {
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--yellow);
+  }
+
+  .shot-clock {
+    font-family: 'Orbitron', monospace;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--yellow);
+    text-shadow: 0 0 20px rgba(255,214,0,0.5);
+    min-width: 64px;
+  }
+
+  .shot-bar-wrap {
+    width: 100%;
+    height: 4px;
+    background: var(--dim);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .shot-bar {
+    height: 100%;
+    background: var(--yellow);
+    border-radius: 2px;
+    transition: width 1s linear, background 0.3s;
+    box-shadow: 0 0 8px var(--yellow);
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    justify-content: center;
+  }
+
+  .btn {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    padding: 12px 20px;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--orange);
+    color: #fff;
+    font-size: 15px;
+    padding: 14px 36px;
+    box-shadow: 0 0 20px var(--orange-glow);
+  }
+  .btn-primary:hover { background: #ff8040; box-shadow: 0 0 30px rgba(255,107,26,0.45); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-primary.paused {
+    background: var(--surface);
+    color: var(--orange);
+    border: 1px solid var(--orange);
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--muted); }
+
+  .btn-danger {
+    background: rgba(255,61,61,0.1);
+    color: var(--red);
+    border: 1px solid rgba(255,61,61,0.3);
+  }
+  .btn-danger:hover { background: rgba(255,61,61,0.2); }
+
+  /* Resume btn after 24s stop */
+  .btn-resume {
+    background: var(--green);
+    color: #000;
+    font-size: 15px;
+    padding: 14px 36px;
+    animation: glowGreen 1s ease-in-out infinite;
+  }
+  @keyframes glowGreen {
+    0%,100% { box-shadow: 0 0 10px rgba(57,255,107,0.3); }
+    50% { box-shadow: 0 0 30px rgba(57,255,107,0.7); }
+  }
+
+  /* Timeout section */
+  .section-title {
+    font-size: 10px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .timeout-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .teams-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .team-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .team-name-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 7px 10px;
+    border-radius: 6px;
+    outline: none;
+    width: 100%;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .team-name-input:focus { border-color: var(--orange); }
+
+  .timeout-dots {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .tdot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--orange);
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 0 10px var(--orange-glow);
+    position: relative;
+  }
+
+  .tdot.used {
+    background: var(--dim);
+    box-shadow: none;
+  }
+
+  .tdot:not(.used):hover { transform: scale(1.15); box-shadow: 0 0 16px var(--orange-glow); }
+
+  .timeout-action {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-timeout {
+    background: var(--orange-dim);
+    color: var(--orange);
+    border: 1px solid rgba(255,107,26,0.3);
+    border-radius: 6px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-timeout:hover { background: rgba(255,107,26,0.2); }
+  .btn-timeout:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .btn-undo {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    font-size: 14px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-undo:hover { color: var(--text); border-color: var(--muted); }
+  .btn-undo:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Active timeout banner */
+  .timeout-banner {
+    background: rgba(0,212,255,0.07);
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    display: none;
+  }
+  .timeout-banner.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from { opacity:0; transform: translateY(-6px); } to { opacity:1; transform: translateY(0); } }
+
+  .timeout-banner .t-time {
+    font-family: 'Orbitron', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    color: var(--cyan);
+    text-shadow: 0 0 20px var(--cyan-glow);
+  }
+  .timeout-banner .t-label {
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    opacity: 0.7;
+    margin-top: 2px;
+  }
+
+  .btn-end-timeout {
+    margin-top: 10px;
+    background: var(--cyan);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 8px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-end-timeout:hover { opacity: 0.85; }
+
+  /* Reset */
+  .reset-row {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* Flash */
+  .flash {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 200;
+    opacity: 0; transition: opacity 0.08s;
+  }
+  .flash.orange { background: var(--orange); }
+  .flash.red { background: var(--red); }
+  .flash.show { opacity: 0.12; }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    border: none;
+  }
+
+  @media (max-width: 400px) {
+    .main-time { font-size: 72px; }
+  }
+</style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="header">
+    <span class="header-icon">🏀</span>
+    <h1>CHRONO BASKET</h1>
+  </div>
+
+  <!-- Phase badge -->
+  <div style="text-align:center">
+    <span class="phase-badge" id="phaseBadge">prêt</span>
+  </div>
+
+  <!-- Main clock -->
+  <div class="clock-card" id="clockCard">
+    <div class="main-time" id="mainTime">10:00</div>
+
+    <!-- 24s shot clock (visible in last 2 min) -->
+    <div class="shot-clock-wrap" id="shotClockWrap">
+      <span class="shot-label">⏱ 24 sec</span>
+      <span class="shot-clock" id="shotClock">24</span>
+    </div>
+    <div class="shot-bar-wrap" id="shotBarWrap" style="display:none">
+      <div class="shot-bar" id="shotBar" style="width:100%"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-secondary" id="btnReset" onclick="resetAll()" title="Réinitialiser">↺ Reset</button>
+      <button class="btn btn-primary" id="mainBtn" onclick="mainAction()">▶ Démarrer</button>
+    </div>
+  </div>
+
+  <!-- Timeouts -->
+  <div class="timeout-card">
+    <div class="section-title">⏸ Temps-morts (2 par équipe)</div>
+    <div class="teams-row">
+      <!-- Team A -->
+      <div class="team-block">
+        <input class="team-name-input" id="teamAName" value="Équipe A" maxlength="12">
+        <div class="timeout-dots" id="dotsA">
+          <button class="tdot" id="dotA0" onclick="toggleDot('A',0)" title="Temps-mort 1"></button>
+          <button class="tdot" id="dotA1" onclick="toggleDot('A',1)" title="Temps-mort 2"></button>
+        </div>
+        <div class="timeout-action">
+          <button class="btn-timeout" id="btnTimeoutA" onclick="startTimeout('A')">⏸ T-M</button>
+          <button class="btn-undo" id="btnUndoA" onclick="undoTimeout('A')" title="Annuler dernier" disabled>↩</button>
+        </div>
+      </div>
+      <!-- Team B -->
+      <div class="team-block">
+        <input class="team-name-input" id="teamBName" value="Équipe B" maxlength="12">
+        <div class="timeout-dots" id="dotsB">
+          <button class="tdot" id="dotB0" onclick="toggleDot('B',0)" title="Temps-mort 1"></button>
+          <button class="tdot" id="dotB1" onclick="toggleDot('B',1)" title="Temps-mort 2"></button>
+        </div>
+        <div class="timeout-action">
+          <button class="btn-timeout" id="btnTimeoutB" onclick="startTimeout('B')">⏸ T-M</button>
+          <button class="btn-undo" id="btnUndoB" onclick="undoTimeout('B')" title="Annuler dernier" disabled>↩</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active timeout banner -->
+  <div class="timeout-banner" id="timeoutBanner">
+    <div class="t-label" id="timeoutTeamLabel">TEMPS-MORT — ÉQUIPE A</div>
+    <div class="t-time" id="timeoutDisplay">1:00</div>
+    <div class="t-label">restant</div>
+    <button class="btn-end-timeout" onclick="endTimeout()">✓ Fin du temps-mort</button>
+  </div>
+
+</div>
+
+<script>
+  // ─── State ───────────────────────────────────────────────────────────────
+  const TOTAL = 10 * 60;       // 10 min in seconds
+  const LAST_2 = 2 * 60;       // last 2 min threshold
+  const SHOT_DURATION = 24;    // seconds
+  const TIMEOUT_DURATION = 30; // 30 sec timeout
+
+  let remaining = TOTAL;
+  let running = false;
+  let inLastTwo = false;
+  let shotRemaining = SHOT_DURATION;
+  let shotStopped = false;     // waiting for resume after 24s
+  let matchInterval = null;
+
+  // Timeout state
+  let timeoutActive = false;
+  let timeoutRemaining = TIMEOUT_DURATION;
+  let timeoutTeam = null;
+  let timeoutInterval = null;
+  let timeoutUsed = { A: 0, B: 0 };
+
+  const flash = document.getElementById('flash');
+
+  // ─── Helpers ─────────────────────────────────────────────────────────────
+  function fmt(secs) {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function beep(freq=880, dur=0.4, vol=0.25) {
+    try {
+      const ctx = new AudioContext();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch(e) {}
+  }
+
+  function doFlash(color='orange') {
+    flash.className = `flash ${color}`;
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.remove('show'), 300);
+  }
+
+  // ─── Main Action ──────────────────────────────────────────────────────────
+  function mainAction() {
+    if (timeoutActive) return; // can't start during timeout
+
+    // If 24s stopped, resume
+    if (shotStopped) {
+      resumeAfterShot();
+      return;
+    }
+
+    if (remaining <= 0) return;
+    if (running) pause(); else start();
+  }
+
+  function start() {
+    running = true;
+    updateUI();
+    matchInterval = setInterval(tick, 1000);
+  }
+
+  function pause() {
+    running = false;
+    clearInterval(matchInterval);
+    updateUI();
+  }
+
+  function tick() {
+    if (remaining <= 0) { onMatchEnd(); return; }
+
+    remaining--;
+    const wasLastTwo = inLastTwo;
+    inLastTwo = remaining < LAST_2;
+
+    // Enter last 2 min for first time
+    if (!wasLastTwo && inLastTwo) {
+      doFlash('orange');
+      beep(660, 0.3);
+      shotRemaining = SHOT_DURATION;
+    }
+
+    if (inLastTwo) {
+      shotRemaining--;
+      if (shotRemaining <= 0) {
+        onShotClockEnd();
+        return;
+      }
+    }
+
+    updateUI();
+  }
+
+  function onShotClockEnd() {
+    // Stop match clock, wait for resume
+    running = false;
+    clearInterval(matchInterval);
+    shotStopped = true;
+    shotRemaining = 0;
+    doFlash('red');
+    beep(440, 0.6, 0.3);
+    updateUI();
+  }
+
+  function resumeAfterShot() {
+    shotStopped = false;
+    shotRemaining = SHOT_DURATION;
+    start();
+  }
+
+  function onMatchEnd() {
+    running = false;
+    clearInterval(matchInterval);
+    remaining = 0;
+    doFlash('orange');
+    beep(880, 0.2); setTimeout(()=>beep(880,0.2),250); setTimeout(()=>beep(660,0.6),500);
+    updateUI();
+  }
+
+  function resetAll() {
+    pause();
+    clearInterval(timeoutInterval);
+    remaining = TOTAL;
+    inLastTwo = false;
+    shotRemaining = SHOT_DURATION;
+    shotStopped = false;
+    timeoutActive = false;
+    timeoutRemaining = TIMEOUT_DURATION;
+    timeoutTeam = null;
+    timeoutUsed = { A: 0, B: 0 };
+    // reset dots
+    ['A','B'].forEach(t => {
+      [0,1].forEach(i => {
+        document.getElementById(`dot${t}${i}`).classList.remove('used');
+      });
+      document.getElementById(`btnUndo${t}`).disabled = true;
+      document.getElementById(`btnTimeout${t}`).disabled = false;
+    });
+    document.getElementById('timeoutBanner').classList.remove('active');
+    updateUI();
+  }
+
+  // ─── UI Update ────────────────────────────────────────────────────────────
+  function updateUI() {
+    const mainTimeEl = document.getElementById('mainTime');
+    const mainBtn = document.getElementById('mainBtn');
+    const phaseBadge = document.getElementById('phaseBadge');
+    const clockCard = document.getElementById('clockCard');
+    const shotWrap = document.getElementById('shotClockWrap');
+    const shotBarWrap = document.getElementById('shotBarWrap');
+    const shotBar = document.getElementById('shotBar');
+    const shotClockEl = document.getElementById('shotClock');
+
+    // Main time
+    mainTimeEl.textContent = fmt(remaining);
+
+    // Colors / state
+    if (remaining <= 0) {
+      mainTimeEl.className = 'main-time stopped';
+      phaseBadge.textContent = '🏁 match terminé';
+      phaseBadge.className = 'phase-badge stopped';
+      mainBtn.textContent = '✓ Terminé';
+      mainBtn.className = 'btn btn-primary';
+      mainBtn.disabled = true;
+    } else if (shotStopped) {
+      mainTimeEl.className = 'main-time stopped';
+      phaseBadge.textContent = '🔴 arrêt 24 sec — reprise ?';
+      phaseBadge.className = 'phase-badge stopped';
+      mainBtn.innerHTML = '▶ Reprendre';
+      mainBtn.className = 'btn btn-resume';
+      mainBtn.disabled = false;
+    } else if (inLastTwo) {
+      mainTimeEl.className = 'main-time warning';
+      phaseBadge.textContent = '⚠ 2 dernières minutes — chrono 24 sec actif';
+      phaseBadge.className = 'phase-badge warning';
+      clockCard.classList.add('warning-mode');
+      mainBtn.innerHTML = running ? '⏸ Pause' : '▶ Démarrer';
+      mainBtn.className = running ? 'btn btn-primary paused' : 'btn btn-primary';
+      mainBtn.disabled = timeoutActive;
+    } else {
+      mainTimeEl.className = 'main-time';
+      phaseBadge.textContent = running ? '▶ en cours' : (remaining === TOTAL ? 'prêt' : '⏸ pause');
+      phaseBadge.className = running ? 'phase-badge normal' : 'phase-badge';
+      clockCard.classList.remove('warning-mode');
+      mainBtn.innerHTML = running ? '⏸ Pause' : '▶ Démarrer';
+      mainBtn.className = running ? 'btn btn-primary paused' : 'btn btn-primary';
+      mainBtn.disabled = timeoutActive;
+    }
+
+    // Shot clock display
+    if (inLastTwo && remaining > 0) {
+      shotWrap.classList.add('visible');
+      shotBarWrap.style.display = 'block';
+      shotClockEl.textContent = String(shotRemaining).padStart(2,'0');
+      const pct = (shotRemaining / SHOT_DURATION) * 100;
+      shotBar.style.width = pct + '%';
+      shotBar.style.background = shotRemaining <= 8 ? 'var(--red)' : 'var(--yellow)';
+    } else {
+      shotWrap.classList.remove('visible');
+      shotBarWrap.style.display = 'none';
+    }
+  }
+
+  // ─── Timeout ──────────────────────────────────────────────────────────────
+  function startTimeout(team) {
+    if (timeoutUsed[team] >= 2) return;
+    if (timeoutActive) return;
+
+    // Pause match
+    if (running) pause();
+
+    timeoutActive = true;
+    timeoutTeam = team;
+    timeoutRemaining = TIMEOUT_DURATION;
+    timeoutUsed[team]++;
+
+    // Mark dot used
+    const dotIdx = timeoutUsed[team] - 1;
+    document.getElementById(`dot${team}${dotIdx}`).classList.add('used');
+
+    // Disable timeout btns
+    document.getElementById('btnTimeoutA').disabled = true;
+    document.getElementById('btnTimeoutB').disabled = true;
+    document.getElementById(`btnUndo${team}`).disabled = false;
+
+    // Update if all used
+    if (timeoutUsed[team] >= 2) {
+      document.getElementById(`btnTimeout${team}`).disabled = true;
+    }
+
+    // Show banner
+    const name = document.getElementById(`team${team}Name`).value || `Équipe ${team}`;
+    document.getElementById('timeoutTeamLabel').textContent = `⏸ TEMPS-MORT — ${name.toUpperCase()}`;
+    document.getElementById('timeoutBanner').classList.add('active');
+    beep(550, 0.3);
+
+    updateTimeoutDisplay();
+    timeoutInterval = setInterval(tickTimeout, 1000);
+  }
+
+  function tickTimeout() {
+    if (timeoutRemaining <= 0) { endTimeout(); return; }
+    timeoutRemaining--;
+    if (timeoutRemaining <= 10) beep(880, 0.1, 0.1);
+    updateTimeoutDisplay();
+  }
+
+  function updateTimeoutDisplay() {
+    document.getElementById('timeoutDisplay').textContent = fmt(timeoutRemaining);
+  }
+
+  function endTimeout() {
+    clearInterval(timeoutInterval);
+    timeoutActive = false;
+    document.getElementById('timeoutBanner').classList.remove('active');
+    // Re-enable timeout buttons if TM left
+    document.getElementById('btnTimeoutA').disabled = timeoutUsed['A'] >= 2;
+    document.getElementById('btnTimeoutB').disabled = timeoutUsed['B'] >= 2;
+    beep(660, 0.2);
+    updateUI();
+  }
+
+  function undoTimeout(team) {
+    if (timeoutUsed[team] <= 0) return;
+    if (timeoutActive && timeoutTeam === team) {
+      endTimeout();
+    }
+    const dotIdx = timeoutUsed[team] - 1;
+    document.getElementById(`dot${team}${dotIdx}`).classList.remove('used');
+    timeoutUsed[team]--;
+    document.getElementById(`btnTimeout${team}`).disabled = false;
+    document.getElementById(`btnUndo${team}`).disabled = timeoutUsed[team] <= 0;
+    updateUI();
+  }
+
+  function toggleDot(team, idx) {
+    const dot = document.getElementById(`dot${team}${idx}`);
+    const wasUsed = dot.classList.contains('used');
+    dot.classList.toggle('used');
+    timeoutUsed[team] = wasUsed ? Math.max(0, timeoutUsed[team]-1) : Math.min(2, timeoutUsed[team]+1);
+    document.getElementById(`btnTimeout${team}`).disabled = timeoutUsed[team] >= 2;
+    document.getElementById(`btnUndo${team}`).disabled = timeoutUsed[team] <= 0;
+  }
+
+  // Init
+  updateUI();
+
+  // Enregistrement du Service Worker (PWA)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/service-worker.js')
+        .then(() => console.log('✅ Service Worker enregistré'))
+        .catch(err => console.log('❌ SW erreur:', err));
+    });
+  }
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js')
+      .then(() => console.log('✅ Chrono Basket SW actif'))
+      .catch(e => console.log('SW erreur:', e));
+  });
+}
+</script>
+</body>
+</html>
